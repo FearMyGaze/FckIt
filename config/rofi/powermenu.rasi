@@ -1,0 +1,78 @@
+/**
+ * Rofi power menu — Nothing light rice
+ **/
+
+* {
+    bg:      #ffffffee;
+    bg-alt:  #f0f0f0ee;
+    fg:      #1a1a1aee;
+    accent:  #ff003cff;
+    font:    "Nothing Font 12";
+}
+
+window {
+    transparency:    "real";
+    location:        center;
+    anchor:          center;
+    fullscreen:      false;
+    width:           360px;
+    border:          2px;
+    border-radius:   20px;
+    border-color:    @accent;
+    background-color: @bg;
+    padding:         0px;
+}
+
+mainbox {
+    spacing:  12px;
+    padding:  20px;
+    children: [ "inputbar", "message", "listview" ];
+}
+
+inputbar {
+    spacing:  10px;
+    children: [ "prompt", "entry" ];
+}
+
+prompt {
+    padding:          8px 12px;
+    border-radius:    10px;
+    background-color: @accent;
+    text-color:       @bg;
+}
+
+entry {
+    placeholder:       "Choose an action...";
+    placeholder-color: @fg;
+    text-color:        @fg;
+}
+
+message {
+    padding:          10px;
+    border-radius:    10px;
+    background-color: @bg-alt;
+    text-color:       @fg;
+}
+
+listview {
+    lines:      5;
+    spacing:    6px;
+    scrollbar:  false;
+    background-color: transparent;
+}
+
+element {
+    padding:       10px 14px;
+    border-radius: 12px;
+    background-color: transparent;
+    text-color:    @fg;
+}
+
+element selected.normal {
+    background-color: @accent;
+    text-color:       #ffffff;
+}
+
+element-text {
+    vertical-align: 0.5;
+}

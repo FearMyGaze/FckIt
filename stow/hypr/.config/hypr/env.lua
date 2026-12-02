@@ -1,0 +1,1 @@
+../../../../config/hypr/env.lua

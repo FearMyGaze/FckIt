@@ -1,0 +1,23 @@
+# Nothing rice desktop
+hyprland hyprpaper hyprlock hypridle
+waybar rofi swaync
+ghostty
+fastfetch yazi
+sddm qt6ct qt6-wayland
+libnotify adwaita-icon-theme
+brightnessctl playerctl grim slurp wl-clipboard
+
+# Fonts (Nothing Font is installed from stow/user/.local/share/fonts)
+noto-fonts noto-fonts-emoji ttf-jetbrains-mono ttf-jetbrains-mono-nerd
+
+# Dotfiles + browser + dev tools
+stow firefox flatpak
+docker docker-compose lazygit github-cli
+
+# Shell / CLI tools used by config/user/.zshrc
+lsd bat zoxide fzf direnv tealdeer tokei
+zsh-autosuggestions zsh-syntax-highlighting
+yt-dlp ffmpeg
+opencode android-tools
+git-delta wmctrl unrar unzip 7zip
+net-tools which pacman-contrib

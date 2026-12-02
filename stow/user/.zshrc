@@ -1,1 +1,1 @@
-/Users/giorgos/Documents/Github/FckIt/config/user/.zshrc
+../../config/user/.zshrc

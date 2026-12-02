@@ -1,0 +1,15 @@
+/**
+ *
+ * Theme : Nothing Light
+ * Based on the Nothing rice color scheme
+ *
+ **/
+
+* {
+    background:     #ffffffee;        /* semi-transparent white */
+    background-alt: #f0f0f0ee;        /* light grey surface */
+    foreground:     #1a1a1aee;        /* dark text */
+    selected:       #ff003cff;        /* Nothing accent red */
+    active:         #e00036ff;        /* deeper red for active */
+    urgent:         #d70036ff;        /* dark red for urgent items */
+}

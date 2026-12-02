@@ -1,0 +1,1 @@
+../../../../../../config/user/.local/share/fonts/NothingFont/license.txt

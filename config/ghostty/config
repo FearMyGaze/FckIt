@@ -1,0 +1,49 @@
+# Ghostty — Nothing light rice
+# Converted from the rice's terminal config, with the Nothing light palette.
+
+font-family = Nothing Font
+font-family = JetBrainsMono Nerd Font
+font-family = JetBrains Mono
+font-size = 12
+
+# Nothing light + red
+background = #f7f7f5
+foreground = #1a1a1a
+background-opacity = 0.92
+background-blur = true
+
+cursor-color = #ff003c
+cursor-text = #ffffff
+cursor-style = block
+
+selection-foreground = #ffffff
+selection-background = #ff003c
+
+# Color palette (Nothing light)
+palette = 0=#1a1a1a
+palette = 1=#d70036
+palette = 2=#2e7d32
+palette = 3=#8a6d00
+palette = 4=#1565c0
+palette = 5=#8e24aa
+palette = 6=#00838f
+palette = 7=#4a4a4a
+palette = 8=#6b6b6b
+palette = 9=#ff003c
+palette = 10=#388e3c
+palette = 11=#a67c00
+palette = 12=#1976d2
+palette = 13=#9c27b0
+palette = 14=#0097a7
+palette = 15=#1a1a1a
+
+# Clean, borderless window
+window-decoration = none
+window-padding-x = 12
+window-padding-y = 12
+window-padding-balance = true
+
+# Quiet terminal
+bell-features = no-system,no-audio,no-attention,no-title,no-border
+confirm-close-surface = false
+mouse-hide-while-typing = true

@@ -5,6 +5,7 @@ set -euo pipefail
 
 log() { echo -e "\033[0;32m[+]\033[0m $*"; }
 warn() { echo -e "\033[1;33m[!]\033[0m $*"; }
+info() { echo -e "\033[0;34m[i]\033[0m $*"; }
 
 log "Setting up editors..."
 
@@ -17,19 +18,16 @@ else
     warn "Doom Emacs not installed"
 fi
 
-# Zed config
-log "Configuring Zed..."
-mkdir -p ~/.config/zed
-if [[ -f config/zed/settings.json ]]; then
-    cp config/zed/settings.json ~/.config/zed/settings.json
-    log "Zed settings applied"
+# Zed config (stowed by the bootstrap scripts)
+log "Checking Zed config..."
+if [[ -f ~/.config/zed/settings.json ]]; then
+    log "Zed settings already in place"
 else
-    warn "Zed settings.json not found"
+    warn "Zed settings.json not found; run stow from the repo root"
 fi
 
-# Install Zed themes
-log "Installing Catppuccin theme for Zed..."
-# Zed themes are built-in, Catppuccin Mocha is included
+# Zed themes
+log "Zed uses the built-in Catppuccin Latte theme"
 
 log "Editors setup complete!"
 info "Doom Emacs: run 'doom sync' after config changes"

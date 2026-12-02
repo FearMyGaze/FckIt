@@ -4,7 +4,7 @@ After=network.target
 
 [Service]
 Type=notify
-ExecStart=/usr/bin/earlyoom -m 1024 -r 30 -p emacs -p firefox -p zed -p kitty -p hyprland -p quickshell -p Xwayland
+ExecStart=/usr/bin/earlyoom -m 1024 -r 30 -p emacs -p firefox -p zed -p ghostty -p hyprland -p waybar -p Xwayland
 Restart=always
 RestartSec=5
 

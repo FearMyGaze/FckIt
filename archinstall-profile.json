@@ -19,7 +19,7 @@
       ]
     }
   },
-  "bootloader": "none",
+  "bootloader": "limine",
   "hostname": "t480s",
   "locale": {
     "system": "en_US.UTF-8",
@@ -76,5 +76,5 @@
     "no_ntp": false,
     "swap": false
   },
-  "post_install": "echo 'Run ~/FckIt/bootstrap-post-archinstall.sh after first boot'"
+  "post_install": "echo 'Reboot, then run ~/FckIt/bootstrap.sh'"
 }

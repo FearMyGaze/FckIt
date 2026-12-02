@@ -13,7 +13,7 @@
     :recipe (:host github :repo "catppuccin/emacs")))
 
 ;; UI settings
-(setq doom-theme 'catppuccin-mocha
+(setq doom-theme 'catppuccin-latte
       doom-modeline-height 22
       doom-modeline-bar-width 2
       doom-dashboard-banner-logo "doom-logo"

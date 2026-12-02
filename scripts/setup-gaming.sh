@@ -5,6 +5,7 @@ set -euo pipefail
 
 log() { echo -e "\033[0;32m[+]\033[0m $*"; }
 warn() { echo -e "\033[1;33m[!]\033[0m $*"; }
+info() { echo -e "\033[0;34m[i]\033[0m $*"; }
 
 log "Setting up gaming environment..."
 

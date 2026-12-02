@@ -25,22 +25,13 @@ sudo pacman-key --init
 log "Populating Arch Linux keys..."
 sudo pacman-key --populate archlinux
 
-# 3. Refresh keys from keyservers
+# 3. Refresh keys from keyservers (fall back if the default fails)
 log "Refreshing keys from keyservers..."
-sudo pacman-key --refresh-keys
-
-# 4. If refresh fails, try alternative keyservers
-if [[ $? -ne 0 ]]; then
+if ! sudo pacman-key --refresh-keys; then
     warn "Key refresh failed, trying alternative keyservers..."
-    
-    # Try keys.openpgp.org
-    sudo pacman-key --keyserver hkps://keys.openpgp.org --refresh-keys
-    
-    # Try keyserver.ubuntu.com
-    sudo pacman-key --keyserver hkps://keyserver.ubuntu.com --refresh-keys
-    
-    # Try pgp.mit.edu
-    sudo pacman-key --keyserver hkps://pgp.mit.edu --refresh-keys
+    for keyserver in hkps://keys.openpgp.org hkps://keyserver.ubuntu.com hkps://pgp.mit.edu; do
+        sudo pacman-key --keyserver "$keyserver" --refresh-keys && break
+    done
 fi
 
 # 5. Update archlinux-keyring package first (often fixes key issues)

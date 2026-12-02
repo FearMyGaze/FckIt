@@ -1,12 +1,18 @@
-# F#ckIt! — Arch Linux + Hyprland/Minflair + Limine
+# F#ckIt! — Arch Linux + Hyprland + Nothing rice + Limine
 
-A minimal, performant Arch Linux setup for ThinkPad T480s (Intel UHD 620) with:
-- **Hyprland** + **Minflair** (Quickshell-based desktop)
+A minimal, performant Arch Linux setup for the ThinkPad T480s (Intel UHD 620), built around the
+[Nothing rice](https://github.com/Adhil-ka/nothing-rice) by Adhil-ka:
+
+- **Hyprland** + the light Nothing look (Waybar, Rofi, Hyprlock, Hyprpaper, SwayNC)
+- **Ghostty** terminal with the Nothing light palette
+- **Fastfetch** with the Nothing ASCII logo
 - **Limine** bootloader (fast, simple UEFI)
 - **Wine + Bottles** for Windows apps
 - **Doom Emacs** + **Zed** editors
-- **Vulkan/Intel GPU** optimizations
+- **Vulkan / Intel GPU** optimizations
 - Full **performance tuning** (kernel, CPU, memory, SSD, battery)
+
+The old Minflair/Quickshell desktop and Kitty terminal have been removed.
 
 ---
 
@@ -36,169 +42,170 @@ Startup → UEFI/Legacy Boot → UEFI Only
 
 ---
 
-## Installation Methods
+## Installation
 
-### Method 1: archinstall (Recommended - Easiest)
+The supported path is **archinstall**. There is one post-install script,
+`bootstrap.sh`, which installs the desktop, stows the configs, and applies the
+hardware tuning. The old manual-base install path has been removed.
 
-#### 1. Boot Arch ISO & Run archinstall
+### 1. Boot the Arch ISO
+
+Write the ISO to a USB stick, boot the ThinkPad in UEFI mode, and connect to the
+network:
+
 ```bash
-# Boot Arch ISO, verify UEFI
+# UEFI check (must print output)
 ls /sys/firmware/efi/efivars
 
-# Run archinstall with our profile
-archinstall --config ~/FckIt/archinstall-profile.json
-# Or copy profile first: cp ~/FckIt/archinstall-profile.json /tmp/ && archinstall --config /tmp/archinstall-profile.json
+# Wired networking is usually automatic.
+# Wi-Fi:
+iwctl
+# inside iwctl:
+#   device list
+#   station wlan0 scan
+#   station wlan0 connect "<SSID>"
+#   exit
 ```
 
-**Note**: You'll need to copy the profile to the ISO environment first. Easiest way:
+> Secure Boot must be disabled in BIOS before booting the ISO.
+
+### 2. Run archinstall
+
 ```bash
-# On another machine, upload profile to a gist/pastebin, then on ISO:
-curl -L <your-gist-url> -o /tmp/archinstall-profile.json
-archinstall --config /tmp/archinstall-profile.json
+archinstall
 ```
 
-Or run `archinstall` interactively and select:
-- Disk: `/dev/nvme0n1` → 512M ESP + rest ext4
-- No bootloader
-- Hostname: `t480s`
-- User: `giorgos` (wheel, video, docker, seat, zsh)
-- Packages: (see profile for full list)
-- Services: NetworkManager, bluetooth, power-profiles-daemon, thermald, tlp
+Use the selections below. Menu labels move between archinstall releases; the
+**value** column is what matters.
 
-#### 2. Reboot & Run Post-Install Script
+| Menu | Selection |
+|---|---|
+| **Disk configuration** | Select `/dev/nvme0n1` → **Manual partitioning** |
+| **Partition 1** | `512M`, `FAT32`, mountpoint `/boot`, flag **bootable / ESP** |
+| **Partition 2** | `100%` (remaining), `ext4`, mountpoint `/` |
+| **Bootloader** | **Limine** (recommended). If your ISO does not offer it, pick `systemd-boot` or `GRUB`; `bootstrap.sh` installs Limine afterwards. |
+| **Swap** | **No swap** (zram is configured by the repo) |
+| **Hostname** | `t480s` |
+| **Locale** | `en_US.UTF-8` |
+| **Keyboard** | `us` |
+| **Timezone** | `Europe/Athens` |
+| **Mirrors** | Closest region / auto |
+| **Audio** | **PipeWire** |
+| **Kernels** | `linux` |
+| **Additional packages** | Leave empty (the bootstrap installs everything else) |
+| **Network configuration** | **NetworkManager** |
+| **Profile** | **Minimal** (no desktop) |
+| **User account** | `giorgos`; groups `wheel`, `video`, `docker`, `seat`; shell `/bin/zsh`; set a password |
+
+The bootstrap enables `bluetooth`, `power-profiles-daemon`, `thermald`, and `tlp`
+after the first boot, so you do not need to hunt for them in the archinstall menu.
+
+If you picked `systemd-boot` or `GRUB` because your ISO did not offer Limine,
+`bootstrap.sh` installs Limine anyway. Set **Limine** first in the firmware boot
+order (F12 on the ThinkPad) after the first reboot.
+
+Notes:
+
+- Do **not** create a separate `/home` partition.
+- Do **not** enable encryption; the repo targets an unencrypted ext4 root.
+- Do **not** select a desktop profile; the rice is installed by `bootstrap.sh`.
+- `docker` and `seat` groups may not exist yet during archinstall. Add them after
+  the first boot if archinstall skips them:
+
+  ```bash
+  sudo groupadd -f docker
+  sudo groupadd -f seat
+  sudo usermod -aG wheel,video,docker,seat giorgos
+  ```
+
+### 3. Optional: use the profile
+
+`archinstall-profile.json` is a convenience profile for the same selections:
+
 ```bash
-# Login as your user
+# On the ISO, fetch the repo first
+git clone https://github.com/youruser/FckIt.git /tmp/FckIt
+archinstall --config /tmp/FckIt/archinstall-profile.json
+```
+
+The profile is pinned to archinstall **v2.6**. If your ISO ships a newer schema
+and rejects it, use the interactive selections above instead.
+
+### 4. First boot and post-install
+
+Log in as `giorgos`, then:
+
+```bash
+sudo pacman -S --needed git
 git clone https://github.com/youruser/FckIt.git ~/FckIt
 cd ~/FckIt
-chmod +x bootstrap-post-archinstall.sh
-./bootstrap-post-archinstall.sh
-
-# Reboot when done
-sudo reboot
-```
-
----
-
-### Method 2: Manual Install (Full Control)
-
-<details>
-<summary>Click to expand manual installation steps</summary>
-
-#### Step 1: Boot Arch Linux ISO
-```bash
-# Write ISO to USB
-sudo dd if=archlinux-*.iso of=/dev/sdX bs=4M status=progress && sync
-```
-
-#### Step 2: Network & Time
-```bash
-ping archlinux.org
-timedatectl set-ntp true
-```
-
-#### Step 3: Partition Disk
-```bash
-wipefs -a /dev/nvme0n1
-parted /dev/nvme0n1 --script \
-  mklabel gpt \
-  mkpart ESP fat32 1MiB 513MiB \
-  set 1 esp on \
-  mkpart root ext4 513MiB 100%
-mkfs.fat -F32 /dev/nvme0n1p1
-mkfs.ext4 /dev/nvme0n1p2
-mount /dev/nvme0n1p2 /mnt
-mkdir -p /mnt/boot
-mount /dev/nvme0n1p1 /mnt/boot
-```
-
-#### Step 4: Base Install
-```bash
-pacstrap -K /mnt base linux linux-firmware intel-ucode \
-  networkmanager sudo git base-devel vim man-db man-pages texinfo
-genfstab -U /mnt >> /mnt/etc/fstab
-```
-
-#### Step 5: System Configuration (chroot)
-```bash
-arch-chroot /mnt
-ln -sf /usr/share/zoneinfo/Europe/Athens /etc/localtime
-hwclock --systohc
-echo "en_US.UTF-8 UTF-8" >> /etc/locale.gen
-echo "el_GR.UTF-8 UTF-8" >> /etc/locale.gen
-locale-gen
-echo "LANG=en_US.UTF-8" > /etc/locale.conf
-echo "KEYMAP=us" > /etc/vconsole.conf
-echo "t480s" > /etc/hostname
-cat > /etc/hosts << EOF
-127.0.0.1   localhost
-::1         localhost
-127.0.1.1   t480s.localdomain t480s
-EOF
-passwd
-useradd -m -G wheel,video,docker,seat -s /bin/zsh giorgos
-passwd giorgos
-EDITOR=vim visudo  # Uncomment %wheel ALL=(ALL:ALL) ALL
-systemctl enable NetworkManager
-exit
-umount -R /mnt
-reboot
-```
-
-#### Step 6: Post-Reboot Setup
-```bash
-git clone https://github.com/youruser/FckIt.git ~/FckIt
-cd ~/FckIt
-chmod +x bootstrap.sh
 ./bootstrap.sh
 sudo reboot
 ```
-</details>
+
+`bootstrap.sh` is safe to re-run; package installs use `--needed` and stow links
+are idempotent.
 
 ---
 
-## What bootstrap-post-archinstall.sh Does
+## What the Bootstrap Does
 
-Since archinstall handles base system, this script only does the F#ckIt! customization:
+`bootstrap.sh` is the only install script. It assumes archinstall already created
+the base system.
 
-1. **Installs yay** (AUR helper)
-2. **Installs overlay packages** (Minflair extras, Wine, Vulkan, Editors, ThinkPad, Performance)
-3. **Installs Bottles** (Flatpak)
-4. **Installs Zed Editor** (official script)
-5. **Installs Doom Emacs** (git clone + doom install)
-6. **Installs Minflair v2.0.1** (Hyprland + Quickshell + SDDM)
-7. **Installs Limine** to ESP partition
-8. **Stows configs** (user + system via sudo)
-9. **Runs setup scripts** (ThinkPad, performance, gaming, editors)
-10. **Enables systemd services** (zram, earlyoom, fstrim, battery-threshold, preload, cpupower)
-11. **Rebuilds initramfs** with i915 firmware
-12. **Updates Limine**
+1. **Installs prerequisites** (`base-devel`, `git`, `linux-headers`, `curl`, `sudo`, `zsh`)
+2. **Installs yay** (AUR helper)
+3. **Installs packages** from `packages/` (desktop, Wine, Vulkan, editors, ThinkPad, performance)
+4. **Installs Bottles** (Flatpak)
+5. **Installs Zed** (official script)
+6. **Installs Doom Emacs** (git clone + `doom install`)
+7. **Installs Limine** to the ESP and copies `config/limine/limine.conf`
+8. **Stows user configs** (`hypr ghostty waybar rofi fastfetch swaync emacs zed user`)
+9. **Stows system configs** (`system`, via sudo)
+10. **Refreshes the font cache** and creates `~/Pictures/Screenshots`
+11. **Runs setup scripts** (ThinkPad, performance, gaming, editors)
+12. **Enables services** (SDDM, Docker, zram, earlyoom, fstrim, battery thresholds, preload, cpupower)
+13. **Rebuilds initramfs**
+14. **Updates Limine**
+
+SDDM is enabled but not started during the install, so the script finishes cleanly
+in the TTY. After rebooting, pick **Hyprland** in the SDDM session menu.
 
 ---
 
 ## Post-Install Verification
 
 ```bash
+# Hyprland / desktop
+hyprctl version
+hyprctl monitors
+hyprctl hyprpaper listactive
+waybar --version
+swaync --version
+
+# Terminal + fonts
+ghostty --version
+fc-list | grep -i "Nothing Font"
+
+# Nothing fetch
+fastfetch
+
+# Display manager + services
+systemctl status sddm
+systemctl status docker
+systemctl status earlyoom
+zramctl
+
 # Bootloader
 limine-install --info /dev/nvme0n1
 
-# Vulkan
-vulkaninfo | grep -iE "device name|driver version|vulkan version"
-
-# Intel GPU
+# Vulkan / Intel GPU
+vulkaninfo --summary
 intel_gpu_top
 
 # Battery thresholds (should show 75 / 80)
 cat /sys/class/power_supply/BAT0/charge_start_threshold
 cat /sys/class/power_supply/BAT0/charge_stop_threshold
-
-# zram
-zramctl
-
-# earlyoom
-systemctl status earlyoom
-
-# Minflair/Quickshell logs
-qs log
 
 # ThinkPad sensors
 sensors
@@ -206,24 +213,95 @@ sensors
 
 ---
 
-## Key Bindings (Minflair + Custom)
+## Theme
+
+The desktop uses a light Nothing palette:
+
+| Token | Value | Use |
+|---|---|---|
+| Background | `#f7f7f5` | Ghostty / base off-white |
+| Surface | `#ffffff` | Waybar, SwayNC, Rofi |
+| Surface soft | `#e8e8e8` | Pills, inputs |
+| Text | `#1a1a1a` | Primary text |
+| Muted | `#666666` | Secondary text |
+| Accent | `#ff003c` | Nothing red |
+| On accent | `#ffffff` | Text/icons on red |
+
+- **Ghostty**: `config/ghostty/config`
+- **Waybar**: `config/waybar/style.css`
+- **SwayNC**: `config/swaync/style.css`
+- **Rofi**: `config/rofi/colors/nothing-light.rasi` (launcher + power menu)
+- **Hyprlock**: `config/hypr/hyprlock.conf`; a soft white `shape` veil keeps the
+  light wallpaper calm and the dark text readable.
+- **Starship**: `config/user/.config/starship.toml`
+- **Editors**: Zed and Doom Emacs use Catppuccin Latte.
+
+The single Nothing wallpaper is now a light abstract composition
+(`nothing-light-abstract-2560x1440.jpg`); no second wallpaper is added.
+
+---
+
+## Shell
+
+`config/user/.zshrc` is stowed to `~/.zshrc`. It is Arch-first but keeps a guarded
+macOS fallback:
+
+- **Plugins**: `zsh-autosuggestions` and `zsh-syntax-highlighting` from
+  `/usr/share/zsh/plugins/...`, with Homebrew paths as a fallback.
+- **Prompt**: Starship (Nothing light palette).
+- **Tools**: `lsd` (`ls`, `ll`, `la`, `lt`), `bat` (`cat`), `tldr` (`man`), `tokei`
+  (`loc`, `wc`), `zoxide`, `fzf`, `direnv`, `lazygit`, `yazi`, `gh`.
+- **Editors**: `e` = Zed, `em` = Emacs client, `vim` = Neovim, `emacs` = terminal
+  Emacs; `ds` / `du` / `dc` are Doom sync / upgrade / config.
+- **Git**: `gs`, `gf`, `gm`, `gpu`, `gpl`, `gbl`, `gbc`, `lg`, `gdiff`, `gd` (`gh dash`).
+- **Video**: `downloadVideo`, `downloadSong`, `downloadPlaylist`, `mp4_to_mp3`,
+  `mov_to_mp4`, `webm_to_mp4`, `vcompress` (uses `yt-dlp` and `ffmpeg`).
+- **macOS-only aliases** (Homebrew, `defaults`, `duti`) are guarded by `$OSTYPE`
+  and do nothing on Arch.
+
+Package lists already include `lsd`, `bat`, `zoxide`, `fzf`, `direnv`, `tealdeer`,
+`tokei`, the zsh plugins, `yt-dlp`, `ffmpeg`, `opencode`, `android-tools`,
+`git-delta`, `wmctrl`, `unrar`, `unzip`, `7zip`, `net-tools`, `which`, and
+`pacman-contrib`. `hunk` and `posting` are AUR packages installed best-effort;
+`gh-dash` is installed as a `gh` extension.
+
+---
+
+## Key Bindings
 
 | Key | Action |
 |-----|--------|
-| `Super + Return` | Kitty terminal |
-| `Super + Shift + Return` | Dropdown terminal |
-| `Super + E` | Zed editor |
-| `Super + Shift + E` | Doom Emacs |
-| `Super + B` | Firefox |
-| `Super + F` | Yazi file manager |
-| `Super + Space` | App launcher |
+| `Super + Return` | Ghostty terminal |
+| `Super + Shift + Return` | Ghostty dropdown (50% height, pinned) |
+| `Super + E` | Yazi file manager in Ghostty |
+| `Super + I` | Firefox |
+| `Super + C` | Edit `hyprland.lua` in nano |
+| `Super + Space` | Rofi launcher (Nothing style) |
+| `Super + Delete` | Power menu |
+| `Super + Escape` | Lock with Hyprlock |
+| `Ctrl + Shift + 1` | Fastfetch with the Nothing logo |
+| `Print` | Screenshot region → clipboard |
+| `Shift + Print` | Screenshot region → `~/Pictures/Screenshots` |
+| `Super + Backspace` | Close window |
+| `Super + V` | Toggle floating |
+| `Super + P` | Pseudo-tile (dwindle) |
+| `Super + J` | Toggle split (dwindle) |
+| `Super + F` | Fullscreen |
+| `Super + S` | Toggle special workspace |
+| `Super + Shift + S` | Move window to special workspace |
+| `Super + Arrows` | Move focus |
+| `Super + 1..0` | Switch workspace |
+| `Super + Shift + 1..0` | Move window to workspace |
+| `Super + Scroll` | Cycle workspaces |
+| `Super + Drag` | Move / resize window |
 | `Super + G` | Gaming mode ON |
 | `Super + Shift + G` | Gaming mode OFF |
-| `Super + Delete` | Power menu |
-| `Print` | Screenshot region → clipboard |
-| `Shift + Print` | Screenshot region → file |
 | `Super + Shift + R` | Reload Hyprland |
-| `Super + Shift + Q` | Reload Quickshell |
+| Media keys | Volume, brightness, media playback |
+
+The full config lives in `~/.config/hypr/` after stowing. Hyprland 0.57+ reads
+`hyprland.lua`; the other modules (`env.lua`, `keybinds.lua`, `windowrules.lua`)
+are loaded with `require()`.
 
 ---
 
@@ -233,15 +311,16 @@ sensors
 # Full system update
 yay -Syu
 
-# Update Minflair
-cd ~/.dotfiles && git pull && ./install.sh --update
-
 # Update dotfiles
 cd ~/FckIt && git pull
-stow -d stow -t ~ hypr quickshell emacs zed user
-sudo stow -d stow -t / system
+stow --no-folding -d stow -t ~ hypr ghostty waybar rofi fastfetch swaync emacs zed user
+sudo stow --no-folding -d stow -t / system
+fc-cache -f
 
-# After kernel update
+# Compare with the upstream Nothing rice
+# https://github.com/Adhil-ka/nothing-rice
+
+# After a kernel update
 sudo mkinitcpio -P
 sudo limine-install /dev/nvme0n1
 
@@ -255,13 +334,74 @@ journalctl --vacuum-time=2weeks
 
 ## Troubleshooting
 
-### Minflair issues
+### Hyprland won't start
+
 ```bash
-qs log
-systemctl --user restart quickshell
+# From a TTY, start Hyprland with logs
+Hyprland
+
+# Check the config and version
+hyprctl version
+hyprctl configerrors
+hyprctl reload
 ```
 
+Logs are in `$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/hyprland.log`.
+The config is `~/.config/hypr/hyprland.lua`; Lua errors are also shown in the
+on-screen error overlay.
+
+### Waybar is missing or broken
+
+```bash
+pkill waybar
+waybar &
+```
+
+Validate the JSON config with `python3 -m json.tool ~/.config/waybar/config`.
+The style is in `~/.config/waybar/style.css`.
+
+### Ghostty issues
+
+```bash
+ghostty +show-config
+ghostty +list-fonts | grep -i nothing
+```
+
+Ghostty's transparency and blur need a compositor that supports them; Hyprland does.
+If the Nothing font is missing, run `fc-cache -f` and reopen Ghostty.
+
+### Rofi launcher or power menu
+
+```bash
+~/.config/rofi/launchers/type-1/launcher.sh
+~/.config/rofi/powermenu.sh
+```
+
+The launcher uses `~/.config/rofi/launchers/type-1/style-5.rasi` and the shared
+`colors.rasi` / `fonts.rasi` files.
+
+### Wallpaper not showing
+
+```bash
+hyprctl hyprpaper listactive
+hyprctl hyprpaper wallpaper ', ~/Pictures/Wallpapers/nothing/nothing-light-abstract-2560x1440.jpg, cover'
+```
+
+Make sure `hyprpaper` is running (`pgrep hyprpaper`). It is started by the
+`hyprland.start` event in `~/.config/hypr/hyprland.lua`.
+
+### SDDM
+
+```bash
+systemctl status sddm
+journalctl -u sddm -b
+```
+
+If Hyprland does not appear in the session menu, check that
+`/usr/share/wayland-sessions/hyprland.desktop` exists (installed by the `hyprland` package).
+
 ### Limine not booting
+
 ```bash
 # From live USB
 mount /dev/nvme0n1p2 /mnt
@@ -271,6 +411,7 @@ limine-install /dev/nvme0n1
 ```
 
 ### Battery thresholds not working
+
 ```bash
 lsmod | grep thinkpad
 echo 75 | sudo tee /sys/class/power_supply/BAT0/charge_start_threshold
@@ -278,6 +419,7 @@ echo 80 | sudo tee /sys/class/power_supply/BAT0/charge_stop_threshold
 ```
 
 ### Vulkan not working
+
 ```bash
 VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/intel_icd.x86_64.json vulkaninfo
 cat /sys/module/i915/parameters/enable_guc
@@ -285,6 +427,7 @@ cat /sys/module/i915/parameters/enable_psr
 ```
 
 ### Audio issues
+
 ```bash
 systemctl --user restart pipewire wireplumber
 ```
@@ -295,22 +438,40 @@ systemctl --user restart pipewire wireplumber
 
 ```
 FckIt/
-├── archinstall-profile.json    # archinstall profile
-├── bootstrap-post-archinstall.sh  # Post-archinstall setup (USE THIS)
-├── bootstrap.sh                # Full manual install (alternative)
-├── packages/                   # Package lists (7 files)
-├── config/
-│   ├── limine/limine.conf      # Limine config
-│   ├── hypr/                   # Hyprland overlays
-│   ├── quickshell/             # Quickshell user config
-│   ├── emacs/                  # Doom Emacs config
-│   ├── zed/settings.json       # Zed settings
-│   ├── system/                 # /etc configs
-│   └── user/                   # User configs (~)
-├── scripts/                    # Setup scripts (5 files)
-├── stow/                       # Symlink farm
+├── archinstall-profile.json       # optional archinstall profile (v2.6)
+├── bootstrap.sh                   # post-archinstall setup (run this)
+├── packages/                      # Package lists
+│   ├── desktop.txt
+│   ├── editors.txt
+│   ├── performance.txt
+│   ├── thinkpad.txt
+│   ├── vulkan-intel.txt
+│   └── wine-bottles.txt
+├── config/                        # Real dotfiles
+│   ├── fastfetch/                 # Nothing ASCII + fastfetch config
+│   ├── ghostty/                   # Ghostty theme
+│   ├── hypr/                      # Hyprland (Lua), Hyprlock, Hyprpaper, Hypridle
+│   ├── limine/limine.conf         # Limine config
+│   ├── rofi/                      # Launcher, power menu, shared theme
+│   ├── swaync/                    # Notification daemon
+│   ├── emacs/                     # Doom Emacs config
+│   ├── zed/settings.json          # Zed settings
+│   ├── system/                    # /etc configs
+│   └── user/                      # ~ configs, Starship, font, wallpaper
+├── scripts/                       # Setup scripts
+├── stow/                          # Symlink farm mirroring config/
 └── docs/README.md
 ```
+
+`config/` holds the real files. `stow/` mirrors them as symlinks so GNU Stow can install
+everything into `$HOME` (and `/` for `system`).
+
+---
+
+## Credits
+
+- Nothing rice: [Adhil-ka/nothing-rice](https://github.com/Adhil-ka/nothing-rice)
+- Nothing Font: included in the rice, with its license in `config/user/.local/share/fonts/NothingFont/`
 
 ---
 

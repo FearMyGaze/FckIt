@@ -1,0 +1,7 @@
+/**
+ *
+ * Nothing light color scheme
+ *
+ **/
+
+@import "~/.config/rofi/colors/nothing-light.rasi"
